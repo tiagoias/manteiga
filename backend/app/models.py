@@ -60,3 +60,12 @@ class Goal(Base):
     saved_cents: Mapped[int] = mapped_column(BigInteger, default=0)
     target_date: Mapped[dt.date | None] = mapped_column(Date)
     archived: Mapped[bool] = mapped_column(Boolean, default=False)
+
+class Rule(Base):
+    __tablename__ = "rules"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id", ondelete="CASCADE"))
+    text: Mapped[str] = mapped_column(String(100))  # texto a procurar, em minúsculas
+    priority: Mapped[int] = mapped_column(default=0)  # maior = ganha

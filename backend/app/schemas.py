@@ -1,6 +1,8 @@
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 import datetime as dt
 from pydantic import BaseModel, ConfigDict, Field
+from typing import Annotated
+from pydantic import StringConstraints
 
 class RegisterIn(BaseModel):
     email: EmailStr
@@ -72,3 +74,29 @@ class TransactionImportIn(BaseModel):
 class ImportResult(BaseModel):
     imported: int
     skipped: int
+
+TextoRegra = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, to_lower=True, min_length=1, max_length=100),
+]
+
+
+class RuleCreate(BaseModel):
+    text: TextoRegra
+    category_id: int
+    priority: int = 0
+
+
+class RuleUpdate(BaseModel):
+    text: TextoRegra | None = None
+    category_id: int | None = None
+    priority: int | None = None
+
+
+class RuleOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    text: str
+    category_id: int
+    priority: int
