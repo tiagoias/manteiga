@@ -125,6 +125,7 @@ export default function Transactions() {
       <header>
         <h1>Transações</h1>
         <Link to="/">← Voltar</Link>
+        <Link to="/regras">Regras</Link>
         <Link to="/importar">Importar CSV</Link>
       </header>
 

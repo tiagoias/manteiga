@@ -3,10 +3,11 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 from collections import Counter
+from app.categorizer import carregar_regras, escolher_categoria
 from app.database import get_db
 from app.deps import get_current_user
 from app.models import Category, Transaction, User
-from app.schemas import TransactionCreate, TransactionOut, TransactionUpdate, ImportResult, TransactionImportIn
+from app.schemas import TransactionCreate, TransactionOut, TransactionUpdate, ImportResult, TransactionImportIn, ApplyRulesResult
 
 router = APIRouter(prefix="/transactions", tags=["transactions"])
 
@@ -37,7 +38,11 @@ def criar(
     user: User = Depends(get_current_user),
 ):
     _validar_categoria(db, user.id, data.category_id)
-    t = Transaction(user_id=user.id, **data.model_dump())
+    campos = data.model_dump()
+    if campos["category_id"] is None:
+        regras = carregar_regras(db, user.id)
+        campos["category_id"] = escolher_categoria(regras, data.description)
+    t = Transaction(user_id=user.id, **campos)
     db.add(t)
     db.commit()
     db.refresh(t)
@@ -67,13 +72,17 @@ def importar(
 
     novas = []
     ignoradas = 0
+    regras = carregar_regras(db, user.id)
     for item in itens:
         chave = (item.date, item.description, item.amount_cents)
         if existentes[chave] > 0:
             existentes[chave] -= 1  # já existia: gasta uma "cópia" e salta
             ignoradas += 1
         else:
-            novas.append(Transaction(user_id=user.id, **item.model_dump()))
+            categoria = escolher_categoria(regras, item.description)
+            novas.append(
+                Transaction(user_id=user.id, category_id=categoria, **item.model_dump())
+            )
 
     db.add_all(novas)
     db.commit()
@@ -130,6 +139,32 @@ def editar(
     db.commit()
     db.refresh(t)
     return t
+
+@router.post("/apply-rules", response_model=ApplyRulesResult)
+def aplicar_regras(
+    db: Session = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    regras = carregar_regras(db, user.id)
+    if not regras:
+        return ApplyRulesResult(categorized=0)
+
+    sem_categoria = db.scalars(
+        select(Transaction).where(
+            Transaction.user_id == user.id,
+            Transaction.category_id.is_(None),
+        )
+    ).all()
+
+    total = 0
+    for t in sem_categoria:
+        categoria = escolher_categoria(regras, t.description)
+        if categoria is not None:
+            t.category_id = categoria
+            total += 1
+
+    db.commit()
+    return ApplyRulesResult(categorized=total)
 
 
 @router.delete("/{transaction_id}", status_code=status.HTTP_204_NO_CONTENT)

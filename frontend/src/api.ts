@@ -146,3 +146,36 @@ export const importTransactions = (itens: TransactionImportItem[]) =>
     method: "POST",
     body: JSON.stringify({ transactions: itens }),
   });
+
+export interface Rule {
+  id: number;
+  text: string;
+  category_id: number;
+  priority: number;
+}
+
+export interface RuleInput {
+  text: string;
+  category_id: number;
+  priority: number;
+}
+
+export const getRules = () => request<Rule[]>("/rules");
+
+export const createRule = (dados: RuleInput) =>
+  request<Rule>("/rules", {
+    method: "POST",
+    body: JSON.stringify(dados),
+  });
+
+export const updateRule = (id: number, dados: Partial<RuleInput>) =>
+  request<Rule>(`/rules/${id}`, {
+    method: "PATCH",
+    body: JSON.stringify(dados),
+  });
+
+export const deleteRule = (id: number) =>
+  request<void>(`/rules/${id}`, { method: "DELETE" });
+
+export const applyRules = () =>
+  request<{ categorized: number }>("/transactions/apply-rules", { method: "POST" });

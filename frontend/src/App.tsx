@@ -5,6 +5,7 @@ import AuthForm from "./pages/AuthForm";
 import Home from "./pages/Home";
 import Transactions from "./pages/Transactions";
 import ImportCsv from "./pages/ImportCsv";
+import Rules from "./pages/Rules";
 
 function RotaPrivada({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
@@ -21,6 +22,7 @@ export default function App() {
       <Route path="*" element={<Navigate to="/" replace />} />
       <Route path="/transacoes" element={<RotaPrivada><Transactions /></RotaPrivada>} />
       <Route path="/importar" element={<RotaPrivada><ImportCsv /></RotaPrivada>} />
+      <Route path="/regras" element={<RotaPrivada><Rules /></RotaPrivada>} />
     </Routes>
   );
 }
