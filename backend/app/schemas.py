@@ -56,13 +56,13 @@ class TokenOut(BaseModel):
 class CategoryOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
-class ApplyRulesResult(BaseModel):
-    categorized: int
-
     id: int
     name: str
     kind: str
     icon: str | None
+    
+class ApplyRulesResult(BaseModel):
+    categorized: int
 
 class TransactionImportItem(BaseModel):
     date: dt.date
